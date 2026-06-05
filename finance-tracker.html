@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moliyaviy Kuzatuv</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --surface2: #F0EEE9;
+    --border: rgba(0,0,0,0.08);
+    --border-md: rgba(0,0,0,0.14);
+    --text: #1A1917;
+    --text-muted: #6B6863;
+    --text-faint: #A09D98;
+    --green: #1D9E75;
+    --green-bg: #E8F7F1;
+    --red: #C94B2A;
+    --red-bg: #FAF0EC;
+    --blue: #185FA5;
+    --blue-bg: #EAF2FC;
+    --accent: #2D6BE4;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* LAYOUT */
+  .layout { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    z-index: 10;
+  }
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .sidebar-logo .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--text);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 14px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    margin: 1px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: background 0.12s, color 0.12s;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--surface2); color: var(--text); font-weight: 500; }
+  .nav-item svg { opacity: 0.6; }
+  .nav-item.active svg { opacity: 1; }
+  .nav-section {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    padding: 16px 20px 6px;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    padding: 32px 36px;
+    max-width: calc(100vw - 220px);
+  }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
+  .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* METRIC GRID */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .metric-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .metric-val {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    font-family: 'DM Mono', monospace;
+  }
+  .metric-val.green { color: var(--green); }
+  .metric-val.red { color: var(--red); }
+  .metric-val.blue { color: var(--blue); }
+  .metric-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+
+  /* CHART CARD */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    margin-bottom: 24px;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .chart-title { font-size: 14px; font-weight: 500; }
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    margin-right: 5px;
+  }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* ADD FORM */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 26px;
+    margin-bottom: 24px;
+    max-width: 620px;
+  }
+  .form-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 18px;
+    color: var(--text-muted);
+  }
+  .form-row { display: grid; gap: 14px; margin-bottom: 14px; }
+  .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+  .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  .form-group input,
+  .form-group select {
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-md);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border 0.15s;
+  }
+  .form-group input:focus,
+  .form-group select:focus { border-color: var(--accent); }
+
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .type-btn {
+    padding: 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .type-btn.active-income { background: var(--surface); color: var(--green); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .type-btn.active-expense { background: var(--surface); color: var(--red); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .btn-primary {
+    background: var(--text);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .success-msg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--green);
+    margin-left: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .success-msg.show { opacity: 1; }
+
+  /* ENTRIES TABLE */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-header-title { font-size: 14px; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left;
+    padding: 10px 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: var(--bg); }
+  tbody td {
+    padding: 11px 20px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .amount-cell { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .amount-cell.income { color: var(--green); }
+  .amount-cell.expense { color: var(--red); }
+  .type-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .pill-income { background: var(--green-bg); color: var(--green); }
+  .pill-expense { background: var(--red-bg); color: var(--red); }
+  .del-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-faint);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 15px;
+    transition: background 0.1s, color 0.1s;
+  }
+  .del-btn:hover { background: var(--red-bg); color: var(--red); }
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-faint);
+    font-size: 14px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+  /* MONTH FILTER */
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .filter-label { font-size: 13px; color: var(--text-muted); }
+  .filter-row select {
+    padding: 7px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border-md);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* YEAR TABLE */
+  .year-block { margin-bottom: 32px; }
+  .year-heading {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .year-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--blue-bg);
+    color: var(--blue);
+  }
+  .year-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .year-table { width: 100%; border-collapse: collapse; }
+  .year-table th {
+    text-align: left;
+    padding: 10px 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .year-table td {
+    padding: 11px 20px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+  .year-table td:first-child { font-family: 'DM Sans', sans-serif; }
+  .year-table tr.total-row td {
+    font-weight: 600;
+    background: var(--bg);
+    border-top: 1px solid var(--border-md);
+  }
+  .year-table tr:last-child td { border-bottom: none; }
+  .yinc { color: var(--green); }
+  .yexp { color: var(--red); }
+  .ynet-pos { color: var(--blue); }
+  .ynet-neg { color: var(--red); }
+
+  .no-year-data {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-faint);
+    font-size: 14px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-md); border-radius: 10px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 56px; min-width: 56px; }
+    .sidebar-logo span, .nav-item span, .nav-section { display: none; }
+    .nav-item { justify-content: center; padding: 10px; }
+    .main { margin-left: 56px; padding: 20px 18px; max-width: calc(100vw - 56px); }
+    .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">₿</div>
+      <span>Moliya</span>
+    </div>
+    <div class="nav-section">Asosiy</div>
+    <div class="nav-item active" onclick="switchSection('dashboard')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Bosh sahifa</span>
+    </div>
+    <div class="nav-item" onclick="switchSection('add')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <span>Kiritish</span>
+    </div>
+    <div class="nav-section">Hisobotlar</div>
+    <div class="nav-item" onclick="switchSection('monthly')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+      <span>Oylik</span>
+    </div>
+    <div class="nav-item" onclick="switchSection('yearly')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Yillik</span>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="sec-dashboard" class="section active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Bosh sahifa</div>
+          <div class="page-subtitle" id="cur-month-label">—</div>
+        </div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-label">Bu oy daromad</div>
+          <div class="metric-val green" id="d-cur-inc">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Bu oy xarajat</div>
+          <div class="metric-val red" id="d-cur-exp">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Bu oy sof</div>
+          <div class="metric-val blue" id="d-cur-net">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Jami yozuvlar</div>
+          <div class="metric-val" id="d-count">0 ta</div>
+        </div>
+      </div>
+      <div class="metric-grid" style="grid-template-columns: 1fr 1fr; max-width: 480px;">
+        <div class="metric-card">
+          <div class="metric-label">Jami daromad (hammasi)</div>
+          <div class="metric-val green" id="d-all-inc">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Jami xarajat (hammasi)</div>
+          <div class="metric-val red" id="d-all-exp">0</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">So'nggi oylar</div>
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:#1D9E75"></span>Daromad</span>
+            <span><span class="legend-dot" style="background:#C94B2A"></span>Xarajat</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="overviewChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD -->
+    <div id="sec-add" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Yangi yozuv</div>
+          <div class="page-subtitle">Daromad yoki xarajatni kiriting</div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-title">Tur tanlang</div>
+        <div class="type-toggle" style="margin-bottom:18px">
+          <button class="type-btn active-income" id="btn-income" onclick="setType('income')">↑ Daromad</button>
+          <button class="type-btn" id="btn-expense" onclick="setType('expense')">↓ Xarajat</button>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Tavsif</label>
+            <input type="text" id="in-desc" placeholder="Masalan: Maosh, Oziq-ovqat...">
+          </div>
+          <div class="form-group">
+            <label>Miqdor (so'm)</label>
+            <input type="number" id="in-amount" placeholder="0" min="0">
+          </div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Sana</label>
+            <input type="date" id="in-date">
+          </div>
+          <div class="form-group">
+            <label>Toifa (ixtiyoriy)</label>
+            <input type="text" id="in-cat" placeholder="Masalan: Oziq-ovqat, Uy...">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center">
+          <button class="btn-primary" onclick="addEntry()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Qo'shish
+          </button>
+          <span class="success-msg" id="add-msg">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Saqlandi!
+          </span>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-header-title">So'nggi 20 ta yozuv</div>
+        </div>
+        <div id="recent-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- MONTHLY -->
+    <div id="sec-monthly" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Oylik hisobot</div>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Oy:</span>
+        <select id="month-picker" onchange="renderMonthly()"></select>
+      </div>
+      <div class="metric-grid" style="grid-template-columns: repeat(3,1fr); max-width:600px; margin-bottom:20px">
+        <div class="metric-card">
+          <div class="metric-label">Daromad</div>
+          <div class="metric-val green" id="m-inc">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Xarajat</div>
+          <div class="metric-val red" id="m-exp">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Sof</div>
+          <div class="metric-val blue" id="m-net">0</div>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-header-title">Yozuvlar</div>
+        </div>
+        <div id="monthly-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- YEARLY -->
+    <div id="sec-yearly" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Yillik hisobot</div>
+          <div class="page-subtitle">Har yil uchun oylik taqsimot</div>
+        </div>
+      </div>
+      <div id="yearly-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+const MONTHS_SHORT = ['Yan','Fev','Mar','Apr','May','Iyn','Iyl','Avg','Sen','Okt','Noy','Dek'];
+
+let data = JSON.parse(localStorage.getItem('mf_data') || '[]');
+let currentType = 'income';
+let overviewChart = null;
+
+function save() { localStorage.setItem('mf_data', JSON.stringify(data)); }
+
+function fmt(n) {
+  return new Intl.NumberFormat('uz-UZ').format(Math.round(n)) + ' so\'m';
+}
+
+function fmtShort(n) {
+  if (n >= 1000000000) return (n/1000000000).toFixed(1) + ' mlrd';
+  if (n >= 1000000) return (n/1000000).toFixed(1) + ' mln';
+  if (n >= 1000) return (n/1000).toFixed(0) + ' ming';
+  return Math.round(n).toString();
+}
+
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getMonthKey(date) { return date.slice(0, 7); }
+
+function getAvailableMonths() {
+  return [...new Set(data.map(e => getMonthKey(e.date)))].sort().reverse();
+}
+
+// SET TYPE
+function setType(t) {
+  currentType = t;
+  document.getElementById('btn-income').className = 'type-btn' + (t === 'income' ? ' active-income' : '');
+  document.getElementById('btn-expense').className = 'type-btn' + (t === 'expense' ? ' active-expense' : '');
+}
+
+// ADD ENTRY
+function addEntry() {
+  const desc = document.getElementById('in-desc').value.trim();
+  const amount = parseFloat(document.getElementById('in-amount').value);
+  const date = document.getElementById('in-date').value;
+  const cat = document.getElementById('in-cat').value.trim();
+  if (!desc || !amount || amount <= 0 || !date) {
+    document.getElementById('in-desc').focus();
+    return;
+  }
+  data.push({ id: Date.now(), type: currentType, desc, amount, date, cat });
+  save();
+  document.getElementById('in-desc').value = '';
+  document.getElementById('in-amount').value = '';
+  document.getElementById('in-cat').value = '';
+  const msg = document.getElementById('add-msg');
+  msg.classList.add('show');
+  setTimeout(() => msg.classList.remove('show'), 2000);
+  renderAll();
+}
+
+function deleteEntry(id) {
+  data = data.filter(e => e.id !== id);
+  save();
+  renderAll();
+}
+
+// RENDER TABLE
+function buildTable(entries) {
+  if (entries.length === 0) {
+    return '<div class="empty-state"><div class="empty-icon">📭</div>Yozuv topilmadi</div>';
+  }
+  const rows = entries.map(e => `
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.desc}${e.cat ? ' <span style="font-size:11px;color:var(--text-faint)">[${e.cat}]</span>' : ''}</td>
+      <td><span class="type-pill ${e.type === 'income' ? 'pill-income' : 'pill-expense'}">${e.type === 'income' ? 'Daromad' : 'Xarajat'}</span></td>
+      <td class="amount-cell ${e.type}">${e.type === 'income' ? '+' : '-'}${fmt(e.amount)}</td>
+      <td><button class="del-btn" onclick="deleteEntry(${e.id})" title="O'chirish">✕</button></td>
+    </tr>`).join('');
+  return `<table>
+    <thead><tr><th>Sana</th><th>Tavsif</th><th>Tur</th><th>Miqdor</th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// DASHBOARD
+function renderDashboard() {
+  const now = new Date();
+  const curKey = now.toISOString().slice(0, 7);
+  const [y, m] = curKey.split('-');
+  document.getElementById('cur-month-label').textContent = MONTHS[parseInt(m) - 1] + ' ' + y;
+
+  const cur = data.filter(e => getMonthKey(e.date) === curKey);
+  const curInc = cur.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+  const curExp = cur.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+  const allInc = data.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+  const allExp = data.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+
+  document.getElementById('d-cur-inc').textContent = fmt(curInc);
+  document.getElementById('d-cur-exp').textContent = fmt(curExp);
+  document.getElementById('d-cur-net').textContent = fmt(curInc - curExp);
+  document.getElementById('d-count').textContent = data.length + ' ta';
+  document.getElementById('d-all-inc').textContent = fmt(allInc);
+  document.getElementById('d-all-exp').textContent = fmt(allExp);
+
+  // Chart
+  const months = getAvailableMonths().slice(0, 6).reverse();
+  const incData = months.map(mk => data.filter(e => getMonthKey(e.date) === mk && e.type === 'income').reduce((s, e) => s + e.amount, 0));
+  const expData = months.map(mk => data.filter(e => getMonthKey(e.date) === mk && e.type === 'expense').reduce((s, e) => s + e.amount, 0));
+  const labels = months.map(mk => { const [y, mo] = mk.split('-'); return MONTHS_SHORT[parseInt(mo)-1] + ' ' + y.slice(2); });
+
+  if (overviewChart) overviewChart.destroy();
+  if (months.length > 0) {
+    overviewChart = new Chart(document.getElementById('overviewChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Daromad', data: incData, backgroundColor: '#1D9E75', borderRadius: 5, borderSkipped: false },
+          { label: 'Xarajat', data: expData, backgroundColor: '#C94B2A', borderRadius: 5, borderSkipped: false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 11, family: 'DM Sans' }, color: '#A09D98' } },
+          y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { callback: v => fmtShort(v), font: { size: 11, family: 'DM Sans' }, color: '#A09D98' }, border: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+// RECENT
+function renderRecent() {
+  const recent = data.slice().sort((a, b) => b.id - a.id).slice(0, 20);
+  document.getElementById('recent-table-wrap').innerHTML = buildTable(recent);
+}
+
+// MONTH PICKER
+function renderMonthPicker() {
+  const sel = document.getElementById('month-picker');
+  const months = getAvailableMonths();
+  const prev = sel.value;
+  sel.innerHTML = '';
+  if (months.length === 0) {
+    sel.innerHTML = '<option value="">Ma\'lumot yo\'q</option>';
+    return;
+  }
+  months.forEach(mk => {
+    const [y, mo] = mk.split('-');
+    const opt = document.createElement('option');
+    opt.value = mk;
+    opt.textContent = MONTHS[parseInt(mo) - 1] + ' ' + y;
+    sel.appendChild(opt);
+  });
+  if (prev && months.includes(prev)) sel.value = prev;
+}
+
+function renderMonthly() {
+  const key = document.getElementById('month-picker').value;
+  if (!key) {
+    document.getElementById('monthly-table-wrap').innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div>Oy tanlanmagan</div>';
+    return;
+  }
+  const entries = data.filter(e => getMonthKey(e.date) === key).sort((a, b) => b.date.localeCompare(a.date));
+  const inc = entries.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+  const exp = entries.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+  document.getElementById('m-inc').textContent = fmt(inc);
+  document.getElementById('m-exp').textContent = fmt(exp);
+  document.getElementById('m-net').textContent = fmt(inc - exp);
+  document.getElementById('monthly-table-wrap').innerHTML = buildTable(entries);
+}
+
+// YEARLY
+function renderYearly() {
+  const el = document.getElementById('yearly-content');
+  const years = [...new Set(data.map(e => e.date.slice(0, 4)))].sort().reverse();
+  if (years.length === 0) {
+    el.innerHTML = '<div class="no-year-data"><div style="font-size:36px;margin-bottom:12px">📊</div>Hali yillik ma\'lumot yo\'q.<br>Yozuvlar kiritganingizdan keyin yillik hisobot ko\'rinadi.</div>';
+    return;
+  }
+  el.innerHTML = years.map(year => {
+    const yData = data.filter(e => e.date.startsWith(year));
+    const totalInc = yData.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+    const totalExp = yData.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+    const totalNet = totalInc - totalExp;
+    const rows = MONTHS.map((mName, i) => {
+      const mKey = year + '-' + (i + 1 < 10 ? '0' + (i + 1) : i + 1);
+      const mData = yData.filter(e => getMonthKey(e.date) === mKey);
+      if (mData.length === 0) return '';
+      const inc = mData.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+      const exp = mData.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+      const net = inc - exp;
+      return `<tr>
+        <td>${mName}</td>
+        <td class="yinc">${fmt(inc)}</td>
+        <td class="yexp">${fmt(exp)}</td>
+        <td class="${net >= 0 ? 'ynet-pos' : 'ynet-neg'}">${fmt(net)}</td>
+        <td style="color:var(--text-faint)">${mData.length} ta</td>
+      </tr>`;
+    }).filter(Boolean).join('');
+    return `<div class="year-block">
+      <div class="year-heading">${year}-yil <span class="year-badge">Yillik</span></div>
+      <div class="year-table-wrap">
+        <table class="year-table">
+          <thead><tr><th>Oy</th><th>Daromad</th><th>Xarajat</th><th>Sof</th><th>Yozuvlar</th></tr></thead>
+          <tbody>
+            ${rows}
+            <tr class="total-row">
+              <td>Jami</td>
+              <td class="yinc">${fmt(totalInc)}</td>
+              <td class="yexp">${fmt(totalExp)}</td>
+              <td class="${totalNet >= 0 ? 'ynet-pos' : 'ynet-neg'}">${fmt(totalNet)}</td>
+              <td style="color:var(--text-faint)">${yData.length} ta</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderDashboard();
+  renderRecent();
+  renderMonthPicker();
+  renderMonthly();
+  renderYearly();
+}
+
+function switchSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  const idx = ['dashboard','add','monthly','yearly'].indexOf(name);
+  document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  if (name === 'monthly') { renderMonthPicker(); renderMonthly(); }
+}
+
+// INIT
+document.getElementById('in-date').value = today();
+renderAll();
+
+// Enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('sec-add').classList.contains('active')) {
+    addEntry();
+  }
+});
+</script>
+</body>
+</html>
